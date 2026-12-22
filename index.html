@@ -193,6 +193,7 @@ function init3D(){
   renderer3d=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer3d.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer3d.setSize(W,W);renderer3d.outputColorSpace=THREE.SRGBColorSpace;
   renderer3d.toneMapping=THREE.ACESFilmicToneMapping;renderer3d.toneMappingExposure=1.15;
+  renderer3d.domElement.style.opacity='0';renderer3d.domElement.style.transition='opacity .15s ease';
   globeHost.insertBefore(renderer3d.domElement,globeHost.firstChild);
   mapCanvas=document.createElement('canvas');mapCanvas.width=720;mapCanvas.height=360;mapCtx=mapCanvas.getContext('2d',{willReadFrequently:true});loadEtopoHeight();
   earthTexture=new THREE.CanvasTexture(mapCanvas);earthTexture.colorSpace=THREE.SRGBColorSpace;earthTexture.anisotropy=renderer3d.capabilities.getMaxAnisotropy();
@@ -259,6 +260,8 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
   if(bm&&bm.dataset.ready==='1')mapCtx.drawImage(bm,0,0,w,h);
  }
  earthTexture.needsUpdate=true;
+ // Do not show the globe until its first texture matches the selected timeline state.
+ if(renderer3d&&renderer3d.domElement.style.opacity==='0')renderer3d.domElement.style.opacity='1';
  if(earthGeometry){
   const pos=earthGeometry.attributes.position,normal=earthGeometry.attributes.normal;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),r=Math.hypot(x,y,z),ux=x/r,uy=y/r,uz=z/r,lat=Math.asin(cl(uy,-1,1))/RAD,lon=Math.atan2(uz,ux)/RAD,land=ss(samp(lon,lat)+low,-.35,.35)*lv;
