@@ -105,6 +105,70 @@ function loadBlueMarble(i){
  image.onload=()=>{image.dataset.ready='1'};image.onerror=()=>{image.dataset.failed='1'};
  blueMarbleImages[i]=image;return image;
 }
+/* NOAA ETOPO 2022 height texture. RGB encodes a 24-bit elevation value:
+   -11000 m maps to 0 and +9000 m maps to 16777215. */
+let etopoPixels=null,etopoWidth=0,etopoHeight=0,etopoLoadStarted=false;
+function loadEtopoHeight(){
+ if(etopoLoadStarted)return;etopoLoadStarted=true;
+ const image=new Image();
+ image.onload=()=>{
+  try{const c=document.createElement('canvas');c.width=image.naturalWidth;c.height=image.naturalHeight;
+   const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(image,0,0);
+   etopoPixels=x.getImageData(0,0,c.width,c.height).data;etopoWidth=c.width;etopoHeight=c.height;
+  }catch(e){console.warn('NOAA elevation texture could not be decoded.',e)}
+ };
+ image.onerror=()=>console.warn('NOAA elevation texture is not available yet.');
+ image.src='assets/etopo-height.png';
+}
+function sampleEtopo(lon,lat){
+ if(!etopoPixels)return 0;
+ const x=((lon+180)/360*etopoWidth+etopoWidth)%etopoWidth;
+ const y=cl((90-lat)/180*(etopoHeight-1),0,etopoHeight-1);
+ const ix=Math.floor(x),iy=Math.floor(y),k=(iy*etopoWidth+ix)*4;
+ const q=(etopoPixels[k]<<16)|(etopoPixels[k+1]<<8)|etopoPixels[k+2];
+ return -11000+(q/16777215)*20000;
+}
+let paleoGeoCurrent=null,paleoGeoCurrentAge=null,paleoTargetAge=null;
+const paleoGeoCache=new Map(),paleoGeoPending=new Set();
+function requestPaleoCoastlines(age){
+ if(!Number.isFinite(age)||age<0.13||age>250)return;
+ const key=Math.max(0,Math.round(age/5)*5);paleoTargetAge=key;
+ if(paleoGeoCache.has(key)){paleoGeoCurrent=paleoGeoCache.get(key);paleoGeoCurrentAge=key;return;}
+ if(paleoGeoPending.has(key))return;
+ paleoGeoPending.add(key);
+ fetch('https://gws.gplates.org/v1/reconstruct/coastlines/?time='+key+'&model=ZAHIROVIC2022&wrap=true')
+  .then(response=>{if(!response.ok)throw new Error('GPlates request failed: '+response.status);return response.json()})
+  .then(geo=>{if(!geo||!Array.isArray(geo.features))throw new Error('GPlates returned no coastline features');
+   paleoGeoCache.set(key,geo);if(paleoTargetAge===key){paleoGeoCurrent=geo;paleoGeoCurrentAge=key;}
+  })
+  .catch(error=>console.warn('Paleogeographic coastline data unavailable for '+key+' Ma.',error))
+  .finally(()=>paleoGeoPending.delete(key));
+}
+function drawPaleoCoastlines(geo){
+ if(!geo||!Array.isArray(geo.features))return;
+ mapCtx.fillStyle='#061b2b';mapCtx.fillRect(0,0,mapCanvas.width,mapCanvas.height);
+ const w=mapCanvas.width,h=mapCanvas.height;
+ const drawPolygon=poly=>{
+  mapCtx.beginPath();
+  for(const ring of poly){
+   let previous=null,started=false;
+   for(const point of ring){
+    const lon=point[0],lat=point[1],x=(lon+180)/360*w,y=(90-lat)/180*h;
+    if(previous!==null&&Math.abs(lon-previous)>180){mapCtx.moveTo(x,y);started=true;}
+    else if(!started){mapCtx.moveTo(x,y);started=true;}
+    else mapCtx.lineTo(x,y);
+    previous=lon;
+   }
+   mapCtx.closePath();
+  }
+  mapCtx.fillStyle='#a5ad91';mapCtx.fill('evenodd');
+ };
+ for(const feature of geo.features){
+  const g=feature.geometry;if(!g)continue;
+  if(g.type==='Polygon')drawPolygon(g.coordinates);
+  else if(g.type==='MultiPolygon')for(const poly of g.coordinates)drawPolygon(poly);
+ }
+}
 const globeHost=document.getElementById('globe3d');
 function show2DFallback(message){
  if(globeHost)globeHost.style.display='none';
@@ -122,21 +186,12 @@ function init3D(){
   renderer3d.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer3d.setSize(W,W);renderer3d.outputColorSpace=THREE.SRGBColorSpace;
   renderer3d.toneMapping=THREE.ACESFilmicToneMapping;renderer3d.toneMappingExposure=1.15;
   globeHost.insertBefore(renderer3d.domElement,globeHost.firstChild);
-  mapCanvas=document.createElement('canvas');mapCanvas.width=720;mapCanvas.height=360;mapCtx=mapCanvas.getContext('2d',{willReadFrequently:true});
+  mapCanvas=document.createElement('canvas');mapCanvas.width=720;mapCanvas.height=360;mapCtx=mapCanvas.getContext('2d',{willReadFrequently:true});loadEtopoHeight();
   earthTexture=new THREE.CanvasTexture(mapCanvas);earthTexture.colorSpace=THREE.SRGBColorSpace;earthTexture.anisotropy=renderer3d.capabilities.getMaxAnisotropy();
   earthGroup=new THREE.Group();scene3d.add(earthGroup);
-  const geo=new THREE.SphereGeometry(1,128,96);earthGeometry=geo;
+  const geo=new THREE.SphereGeometry(1,256,192);earthGeometry=geo;
   const earth=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:earthTexture,specular:new THREE.Color(0x233b50),shininess:24}));
   earthGroup.add(earth);
-  const cloudCanvas=document.createElement('canvas');cloudCanvas.width=1024;cloudCanvas.height=512;
-  const cc=cloudCanvas.getContext('2d'),cd=cc.createImageData(1024,512);
-  for(let y=0;y<512;y++)for(let x=0;x<1024;x++){
-   const u=x/1024,v=y/512, n=Math.sin(u*37+Math.sin(v*19)*2.3)*Math.cos(v*31+Math.sin(u*17))*0.38+Math.sin(u*83+v*29)*.17+Math.cos(u*13-v*47)*.2+Math.sin(u*151+v*97)*.09;
-   const a=Math.max(0,Math.min(125,(n-.22)*240));const k=(y*1024+x)*4;cd.data[k]=235;cd.data[k+1]=243;cd.data[k+2]=255;cd.data[k+3]=a;
-  }
-  cc.putImageData(cd,0,0);cloudTexture=new THREE.CanvasTexture(cloudCanvas);cloudTexture.colorSpace=THREE.SRGBColorSpace;
-  cloudMesh=new THREE.Mesh(new THREE.SphereGeometry(1.012,96,64),new THREE.MeshPhongMaterial({map:cloudTexture,transparent:true,opacity:.42,depthWrite:false}));
-  earthGroup.add(cloudMesh);
   const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.045,96,64),new THREE.MeshBasicMaterial({color:0x398bd8,transparent:true,opacity:.13,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));
   earthGroup.add(atmo);
   scene3d.add(new THREE.AmbientLight(0x8aa9ce,1.05));
@@ -182,6 +237,11 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
   }
  }
  mapCtx.putImageData(im,0,0);
+ // Use time-specific reconstructed coastlines for the geological sequence.
+ if(Ma>=.13&&Ma<=250){
+  requestPaleoCoastlines(Ma);
+  if(paleoGeoCurrent)drawPaleoCoastlines(paleoGeoCurrent);
+ }
  // In the present-day sequence, replace the invented color map with NASA's
  // cloud-free satellite composite, including its measured terrain/bathymetry shading.
  // The month follows the film's seasonal day counter. If NASA is offline, keep the fallback map.
@@ -194,16 +254,22 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
   const pos=earthGeometry.attributes.position,normal=earthGeometry.attributes.normal;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),r=Math.hypot(x,y,z),ux=x/r,uy=y/r,uz=z/r,lat=Math.asin(cl(uy,-1,1))/RAD,lon=Math.atan2(uz,ux)/RAD,land=ss(samp(lon,lat)+low,-.35,.35)*lv;
    const ridge=Math.pow(Math.abs(Math.sin(lon*.72+Math.sin(lat*.21)*2.1)*Math.cos(lat*.83-lon*.17)),9);
-   // Keep only a subtle continental silhouette here. Detailed modern relief is
-   // carried by NASA's shaded topography/bathymetry map.
-   const height=1+land*(Ma<1?.0015:.002+ridge*.004);pos.setXYZ(i,ux*height,uy*height,uz*height)}
+   let height;
+   if(s.yr>=-10000&&s.yr<=2024&&etopoPixels){
+    const elevation=sampleEtopo(lon,lat);
+    height=1+(elevation/6371000)*2.2;
+   }else{
+    // Fallback relief for deep time until a time-dependent elevation model is available.
+    height=1+land*(.002+ridge*.004);
+   }
+   pos.setXYZ(i,ux*height,uy*height,uz*height)}
   pos.needsUpdate=true;earthGeometry.computeVertexNormals();
  }
 }
 function render3D(dt){
  if(!renderer3d||!earthGroup)return;
  earthGroup.rotation.y=-vLon*RAD;earthGroup.rotation.x=vLat*RAD;
- if(cloudMesh)cloudMesh.rotation.y+=dt*.012;
+ 
  camera3d.position.z=3.35/Z;renderer3d.render(scene3d,camera3d);
 }
 
