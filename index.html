@@ -58,7 +58,7 @@ small{max-width:900px;margin:24px auto 0;font-size:.78rem;line-height:1.55}
 <div id="t"></div><div id="st"></div><div id="cap"></div>
 <input type="range" id="sc" min="0" max="1000" value="0" aria-label="Timeline: scrub through Earth history"><nav id="chapters" aria-label="Jump to a moment in Earth history"></nav>
 <div class="row"><button id="pp">Pause</button><button id="sl">Slow the film</button><button id="rs">Restart</button><button id="sp" class="on">Auto-spin</button><button id="rate" title="Change playback speed">Speed: 1×</button><button id="theme" title="Switch light or dark appearance">Theme</button><button id="fs" title="Enter or exit full screen">Full screen</button></div>
-<small><b>Data:</b> coastlines from Natural Earth. Plate motions from the Matthews et al. (2016) rotation model with Müller et al. (2016) plate polygons, as used in GPlates. Sea level from Miller et al. (2024) for 0–66 million years ago and Haq (2014, 2017) and Haq &amp; Ogg (2024) for 66–205 million years ago. <b>Not from data:</b> continents are rigid present-day shapes, so drowned margins and ancient seas are not drawn. Ice-sheet outlines, vegetation colors and the seasonal cycle are simplified models. City dates are approximate. Drag to turn the globe; pinch or scroll to zoom.</small>
+<small><b>Data:</b> Modern land/ocean color and shaded topography/bathymetry from NASA Blue Marble: Next Generation (monthly 2004 composites). NOAA ETOPO 2022 is the global relief reference. Deep-time coastlines use Natural Earth. Plate motions from the Matthews et al. (2016) rotation model with Müller et al. (2016) plate polygons, as used in GPlates. Sea level from Miller et al. (2024) for 0–66 million years ago and Haq (2014, 2017) and Haq &amp; Ogg (2024) for 66–205 million years ago. <b>Not from data:</b> continents are rigid present-day shapes, so drowned margins and ancient seas are not drawn. Ice-sheet outlines, vegetation colors and the seasonal cycle are simplified models. City dates are approximate. Drag to turn the globe; pinch or scroll to zoom.</small>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.160.0/build/three.min.js'"></script>
 <script>
 const N=420,cv=document.getElementById('c'),ctx=cv.getContext('2d'),img=ctx.createImageData(N,N),GW=360,GH=180,RAD=Math.PI/180;
@@ -94,6 +94,17 @@ const sm=t=>t*t*(3-2*t),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ss=(x,a,b)=>sm
 build(0);
 
 let renderer3d=null,earthGroup=null,earthTexture=null,earthGeometry=null,cloudMesh=null,cloudTexture=null,scene3d=null,camera3d=null,mapCanvas=null,mapCtx=null,lastMapUpdate=0;
+/* NASA Blue Marble: monthly 2004 composites with shaded topography and bathymetry.
+   These are used only for the modern-year sequence, never for deep-time geography. */
+const blueMarbleMonths=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const blueMarbleImages=Array(12).fill(null);
+function loadBlueMarble(i){
+ if(blueMarbleImages[i])return blueMarbleImages[i];
+ const image=new Image();image.crossOrigin='anonymous';
+ image.src='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/'+blueMarbleMonths[i]+'/world.topo.bathy.2004'+String(i+1).padStart(2,'0')+'.3x5400x2700.jpg';
+ image.onload=()=>{image.dataset.ready='1'};image.onerror=()=>{image.dataset.failed='1'};
+ blueMarbleImages[i]=image;return image;
+}
 const globeHost=document.getElementById('globe3d');
 function show2DFallback(message){
  if(globeHost)globeHost.style.display='none';
@@ -170,12 +181,22 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
    data[k]=r*(1-land)+lr0*land;data[k+1]=g*(1-land)+lg0*land;data[k+2]=b*(1-land)+lb0*land;data[k+3]=255;
   }
  }
- mapCtx.putImageData(im,0,0);earthTexture.needsUpdate=true;
+ mapCtx.putImageData(im,0,0);
+ // In the present-day sequence, replace the invented color map with NASA's
+ // cloud-free satellite composite, including its measured terrain/bathymetry shading.
+ // The month follows the film's seasonal day counter. If NASA is offline, keep the fallback map.
+ if(s.yr>=2024&&blueMarbleImages.length){
+  const month=cl(Math.floor((s.d||0)/30.4375),0,11),bm=loadBlueMarble(month);
+  if(bm&&bm.dataset.ready==='1')mapCtx.drawImage(bm,0,0,w,h);
+ }
+ earthTexture.needsUpdate=true;
  if(earthGeometry){
   const pos=earthGeometry.attributes.position,normal=earthGeometry.attributes.normal;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),r=Math.hypot(x,y,z),ux=x/r,uy=y/r,uz=z/r,lat=Math.asin(cl(uy,-1,1))/RAD,lon=Math.atan2(uz,ux)/RAD,land=ss(samp(lon,lat)+low,-.35,.35)*lv;
    const ridge=Math.pow(Math.abs(Math.sin(lon*.72+Math.sin(lat*.21)*2.1)*Math.cos(lat*.83-lon*.17)),9);
-   const height=1+land*(.002+ridge*.012);pos.setXYZ(i,ux*height,uy*height,uz*height)}
+   // Keep only a subtle continental silhouette here. Detailed modern relief is
+   // carried by NASA's shaded topography/bathymetry map.
+   const height=1+land*(Ma<1?.0015:.002+ridge*.004);pos.setXYZ(i,ux*height,uy*height,uz*height)}
   pos.needsUpdate=true;earthGeometry.computeVertexNormals();
  }
 }
