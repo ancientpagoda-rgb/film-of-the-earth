@@ -252,7 +252,7 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
   if(paleoGeoCurrent&&paleoGeoCurrentAge===paleoKey)drawPaleoCoastlines(paleoGeoCurrent,paleoKey);
  }
  // In the present-day sequence, replace the invented color map with NASA's
- // cloud-free satellite composite, including its measured terrain/bathymetry shading.
+ // monthly satellite composite, including its measured terrain/bathymetry shading.
  // The month follows the film's seasonal day counter. If NASA is offline, keep the fallback map.
  if(s.yr>=2024&&blueMarbleImages.length){
   const month=cl(Math.floor((s.d||0)/30.4375),0,11),bm=loadBlueMarble(month);
