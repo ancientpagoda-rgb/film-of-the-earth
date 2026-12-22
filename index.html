@@ -124,9 +124,10 @@ function sampleEtopo(lon,lat){
  if(!etopoPixels)return 0;
  const x=((lon+180)/360*etopoWidth+etopoWidth)%etopoWidth;
  const y=cl((90-lat)/180*(etopoHeight-1),0,etopoHeight-1);
- const ix=Math.floor(x),iy=Math.floor(y),k=(iy*etopoWidth+ix)*4;
- const q=(etopoPixels[k]<<16)|(etopoPixels[k+1]<<8)|etopoPixels[k+2];
- return -11000+(q/16777215)*20000;
+ const x0=Math.floor(x),x1=(x0+1)%etopoWidth,y0=Math.floor(y),y1=Math.min(y0+1,etopoHeight-1),fx=x-x0,fy=y-y0;
+ const read=(ix,iy)=>{const k=(iy*etopoWidth+ix)*4;const q=(etopoPixels[k]<<16)|(etopoPixels[k+1]<<8)|etopoPixels[k+2];return -11000+(q/16777215)*20000};
+ const a=read(x0,y0)*(1-fx)+read(x1,y0)*fx,b=read(x0,y1)*(1-fx)+read(x1,y1)*fx;
+ return a*(1-fy)+b*fy;
 }
 let paleoGeoCurrent=null,paleoGeoCurrentAge=null,paleoTargetAge=null;
 const paleoGeoCache=new Map(),paleoGeoPending=new Set(),paleoGeoFailed=new Set();
@@ -144,30 +145,37 @@ function requestPaleoCoastlines(age){
   .catch(error=>{paleoGeoFailed.add(key);console.warn('Paleogeographic coastline data unavailable for '+key+' Ma.',error)})
   .finally(()=>paleoGeoPending.delete(key));
 }
-function drawPaleoCoastlines(geo){
+const paleoRasterCache=new Map();
+function drawPaleoCoastlines(geo,age){
  if(!geo||!Array.isArray(geo.features))return;
- mapCtx.fillStyle='#061b2b';mapCtx.fillRect(0,0,mapCanvas.width,mapCanvas.height);
- const w=mapCanvas.width,h=mapCanvas.height;
- const drawPolygon=poly=>{
-  mapCtx.beginPath();
-  for(const ring of poly){
-   let previous=null,started=false;
-   for(const point of ring){
-    const lon=point[0],lat=point[1],x=(lon+180)/360*w,y=(90-lat)/180*h;
-    if(previous!==null&&Math.abs(lon-previous)>180){mapCtx.moveTo(x,y);started=true;}
-    else if(!started){mapCtx.moveTo(x,y);started=true;}
-    else mapCtx.lineTo(x,y);
-    previous=lon;
+ let raster=paleoRasterCache.get(age);
+ if(!raster){
+  raster=document.createElement('canvas');raster.width=mapCanvas.width;raster.height=mapCanvas.height;
+  const ctx=raster.getContext('2d'),w=raster.width,h=raster.height;
+  ctx.fillStyle='#061b2b';ctx.fillRect(0,0,w,h);
+  const drawPolygon=poly=>{
+   ctx.beginPath();
+   for(const ring of poly){
+    let previous=null,started=false;
+    for(const point of ring){
+     const lon=point[0],lat=point[1],x=(lon+180)/360*w,y=(90-lat)/180*h;
+     if(previous!==null&&Math.abs(lon-previous)>180){ctx.moveTo(x,y);started=true;}
+     else if(!started){ctx.moveTo(x,y);started=true;}
+     else ctx.lineTo(x,y);
+     previous=lon;
+    }
+    ctx.closePath();
    }
-   mapCtx.closePath();
+   ctx.fillStyle='#a5ad91';ctx.fill('evenodd');
+  };
+  for(const feature of geo.features){
+   const g=feature.geometry;if(!g)continue;
+   if(g.type==='Polygon')drawPolygon(g.coordinates);
+   else if(g.type==='MultiPolygon')for(const poly of g.coordinates)drawPolygon(poly);
   }
-  mapCtx.fillStyle='#a5ad91';mapCtx.fill('evenodd');
- };
- for(const feature of geo.features){
-  const g=feature.geometry;if(!g)continue;
-  if(g.type==='Polygon')drawPolygon(g.coordinates);
-  else if(g.type==='MultiPolygon')for(const poly of g.coordinates)drawPolygon(poly);
+  paleoRasterCache.set(age,raster);
  }
+ mapCtx.drawImage(raster,0,0,mapCanvas.width,mapCanvas.height);
 }
 const globeHost=document.getElementById('globe3d');
 function show2DFallback(message){
@@ -241,7 +249,7 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
  if(s.yr<-1e5&&Ma>=.13&&Ma<=250){
   requestPaleoCoastlines(Ma);
   const paleoKey=Math.max(1,Math.round(Ma/10)*10);
-  if(paleoGeoCurrent&&paleoGeoCurrentAge===paleoKey)drawPaleoCoastlines(paleoGeoCurrent);
+  if(paleoGeoCurrent&&paleoGeoCurrentAge===paleoKey)drawPaleoCoastlines(paleoGeoCurrent,paleoKey);
  }
  // In the present-day sequence, replace the invented color map with NASA's
  // cloud-free satellite composite, including its measured terrain/bathymetry shading.
