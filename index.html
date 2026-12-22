@@ -93,7 +93,7 @@ const CT=[["Jericho",31.9,35.4,-9000,0],["Çatalhöyük",37.7,32.8,-7000,-5500],
 const sm=t=>t*t*(3-2*t),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ss=(x,a,b)=>sm(cl((x-a)/(b-a)));
 build(0);
 
-let renderer3d=null,earthGroup=null,earthTexture=null,earthGeometry=null,cloudMesh=null,cloudTexture=null,scene3d=null,camera3d=null,mapCanvas=null,mapCtx=null,lastMapUpdate=0;
+let renderer3d=null,earthGroup=null,earthTexture=null,earthGeometry=null,scene3d=null,camera3d=null,mapCanvas=null,mapCtx=null,lastMapUpdate=0;
 /* NASA Blue Marble: monthly 2004 composites with shaded topography and bathymetry.
    These are used only for the modern-year sequence, never for deep-time geography. */
 const blueMarbleMonths=['january','february','march','april','may','june','july','august','september','october','november','december'];
