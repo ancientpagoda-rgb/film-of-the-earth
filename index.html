@@ -262,8 +262,8 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
   if(bm&&bm.dataset.ready==='1')mapCtx.drawImage(bm,0,0,w,h);
  }
  earthTexture.needsUpdate=true;
- // Do not show the globe until its first texture matches the selected timeline state.
- if(renderer3d&&renderer3d.domElement.style.opacity==='0')renderer3d.domElement.style.opacity='1';
+ // Mark the timeline-correct texture as ready. Reveal it after the first render.
+ initialTextureReady=true;
  if(earthGeometry){
   const pos=earthGeometry.attributes.position,normal=earthGeometry.attributes.normal;
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),r=Math.hypot(x,y,z),ux=x/r,uy=y/r,uz=z/r,lat=Math.asin(cl(uy,-1,1))/RAD,lon=Math.atan2(uz,ux)/RAD,land=ss(samp(lon,lat)+low,-.35,.35)*lv;
@@ -284,7 +284,9 @@ function render3D(dt){
  if(!renderer3d||!earthGroup)return;
  earthGroup.rotation.y=-vLon*RAD;earthGroup.rotation.x=vLat*RAD;
  
+ if(!initialTextureReady)return;
  camera3d.position.z=3.35/Z;renderer3d.render(scene3d,camera3d);
+ if(renderer3d.domElement.style.opacity==='0')renderer3d.domElement.style.opacity='1';
 }
 
 let R,G,B;const mx=(r,g,b,t)=>{R+=(r-R)*t;G+=(g-G)*t;B+=(b-B)*t};
