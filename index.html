@@ -246,7 +246,7 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
  }
  mapCtx.putImageData(im,0,0);
  // Use time-specific reconstructed coastlines for the geological sequence.
- if(s.yr<-1e5&&Ma>=.13&&Ma<=250){
+ if(s.deepTime&&Ma>=.13&&Ma<=250){
   requestPaleoCoastlines(Ma);
   const paleoKey=Math.max(1,Math.round(Ma/10)*10);
   if(paleoGeoCurrent&&paleoGeoCurrentAge===paleoKey)drawPaleoCoastlines(paleoGeoCurrent,paleoKey);
@@ -321,7 +321,7 @@ function state(){let Gi=0,yr=-1e6,lab='',sa=0,d=0,sea='',Ma=0;
  else if(T<.75){const y=130000-(T-.4)/.35*120000;Ma=y/1e6;Gi=cl(-SL(Ma)/100,0,1.1);lab=(y/1000).toFixed(y<20000?1:0)+' thousand years ago';sea='Sea level '+Math.round(SL(Ma))+' m vs. today (Miller et al. 2024)'}
  else if(T<.94){const s=(T-.75)/.19;yr=Math.round(-10000+12024*Math.pow(s,.6));lab=yr<0?(-yr)+' BCE':yr+' CE'}
  else{yr=2024;d=((T-.94)/.045*365*4)%365;lab='A year, today — '+MO[Math.min(11,Math.floor(d/30.45))];sa=ss(T,.94,.95)}
- return{Gi,yr,lab,sa,d,sea,Ma}}
+ return{Gi,yr,lab,sa,d,sea,Ma,deepTime:T<.4}}
 function draw(){const s=state(),Gi=s.Gi,lon0=vLon,c0=Math.cos(vLat*RAD),s0=Math.sin(vLat*RAD),heat=cl(1-T/.06),lv=ss(T,.04,.07),Ma=s.Ma;build(Ma);const pi=1-ss(Ma,30,40),SLm=SL(Ma),low=cl(-SLm*.015,-3,3),seaEdge=80-22*Gi+(1-pi)*14,dd=s.d,w=2*Math.PI*(dd-110)/365;
  const sinw=Math.sin(w),cosw=Math.cos(w),dta=T>=.93?1:0;
  for(let py=0;py<N;py++)for(let px=0;px<N;px++){const nx=((px+.5)/N*2-1)/Z,ny=(1-(py+.5)/N*2)/Z,rr=nx*nx+ny*ny,k=(py*N+px)*4;
