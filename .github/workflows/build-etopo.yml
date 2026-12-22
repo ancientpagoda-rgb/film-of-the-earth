@@ -1,0 +1,51 @@
+name: Build NOAA ETOPO height texture
+
+on:
+  push:
+    branches:
+      - feature/measured-terrain-paleogeography
+    paths:
+      - .github/workflows/build-etopo.yml
+      - scripts/build_etopo_heightmap.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Install raster tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gdal-bin python3-gdal python3-numpy python3-pil
+      - name: Download NOAA ETOPO 2022
+        run: |
+          curl --fail --location --retry 4 --retry-delay 3 \
+            'https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif' \
+            --output /tmp/etopo2022.tif
+      - name: Resample to a web-sized grid
+        run: |
+          gdal_translate -q -outsize 1440 720 -r average -ot Float32 \
+            -of GTiff /tmp/etopo2022.tif /tmp/etopo2022-1440.tif
+      - name: Encode elevation into RGB
+        run: |
+          /usr/bin/python3 scripts/build_etopo_heightmap.py \
+            /tmp/etopo2022-1440.tif assets/etopo-height.png
+      - name: Commit height texture
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/etopo-height.png
+          if git diff --cached --quiet; then
+            echo 'Height texture is already current.'
+          else
+            git commit -m 'Add NOAA ETOPO 2022 elevation texture'
+            git push
+          fi
