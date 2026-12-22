@@ -129,19 +129,19 @@ function sampleEtopo(lon,lat){
  return -11000+(q/16777215)*20000;
 }
 let paleoGeoCurrent=null,paleoGeoCurrentAge=null,paleoTargetAge=null;
-const paleoGeoCache=new Map(),paleoGeoPending=new Set();
+const paleoGeoCache=new Map(),paleoGeoPending=new Set(),paleoGeoFailed=new Set();
 function requestPaleoCoastlines(age){
  if(!Number.isFinite(age)||age<0.13||age>250)return;
  const key=Math.max(0,Math.round(age/5)*5);paleoTargetAge=key;
  if(paleoGeoCache.has(key)){paleoGeoCurrent=paleoGeoCache.get(key);paleoGeoCurrentAge=key;return;}
- if(paleoGeoPending.has(key))return;
+ if(paleoGeoPending.has(key)||paleoGeoFailed.has(key))return;
  paleoGeoPending.add(key);
  fetch('https://gws.gplates.org/v1/reconstruct/coastlines/?time='+key+'&model=ZAHIROVIC2022&wrap=true')
   .then(response=>{if(!response.ok)throw new Error('GPlates request failed: '+response.status);return response.json()})
   .then(geo=>{if(!geo||!Array.isArray(geo.features))throw new Error('GPlates returned no coastline features');
    paleoGeoCache.set(key,geo);if(paleoTargetAge===key){paleoGeoCurrent=geo;paleoGeoCurrentAge=key;}
   })
-  .catch(error=>console.warn('Paleogeographic coastline data unavailable for '+key+' Ma.',error))
+  .catch(error=>{paleoGeoFailed.add(key);console.warn('Paleogeographic coastline data unavailable for '+key+' Ma.',error)})
   .finally(()=>paleoGeoPending.delete(key));
 }
 function drawPaleoCoastlines(geo){
@@ -240,7 +240,8 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
  // Use time-specific reconstructed coastlines for the geological sequence.
  if(Ma>=.13&&Ma<=250){
   requestPaleoCoastlines(Ma);
-  if(paleoGeoCurrent)drawPaleoCoastlines(paleoGeoCurrent);
+  const paleoKey=Math.max(0,Math.round(Ma/5)*5);
+  if(paleoGeoCurrent&&paleoGeoCurrentAge===paleoKey)drawPaleoCoastlines(paleoGeoCurrent);
  }
  // In the present-day sequence, replace the invented color map with NASA's
  // cloud-free satellite composite, including its measured terrain/bathymetry shading.
