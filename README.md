@@ -6,7 +6,7 @@ The whole thing is one self-contained file: open `index.html` in a browser, or s
 
 ## Controls
 
-- Drag the 3D globe to rotate it; use the mouse wheel or a two-finger pinch to zoom. The globe uses a spherical 3D renderer, a cloud layer, atmospheric rim, directional sunlight and a star field. For the modern-year sequence it loads NASA Blue Marble: Next Generation monthly composites with shaded topography and bathymetry. These are cloud-free 2004 satellite composites, not live imagery. Deep-time scenes continue to use the project's plate-rotation and sea-level model.
+- Drag the 3D globe to rotate it; use the mouse wheel or a two-finger pinch to zoom. The globe uses a spherical 3D renderer, an atmospheric rim, directional sunlight and a star field. No cloud layer is rendered. For the modern-year sequence it loads NASA Blue Marble: Next Generation monthly composites with shaded topography and bathymetry. These are 2004 satellite composites, not live imagery. A NOAA ETOPO 2022 elevation texture supplies the actual modern terrain and seafloor mesh displacement. During geological time, reconstructed coastlines are requested from the GPlates Web Service using the Zahirovic et al. (2022) model and cached in five-million-year steps. The original plate/sea-level rendering remains as a fallback.
 - Select a chapter to jump to that point in the film.
 - Set playback speed to ¼×, 1× or 4×.
 - Press Space to play or pause, Left/Right to scrub, Home to restart, + or - to change speed, and F to toggle full screen.
@@ -16,7 +16,7 @@ The whole thing is one self-contained file: open `index.html` in a browser, or s
 
 | What | Source |
 |---|---|
-| Modern surface imagery and shaded relief | [NASA Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), monthly 2004 composites; includes shaded topography and bathymetry |\n| Global elevation reference | [NOAA ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) |\n| Deep-time coastline source | [Natural Earth](https://www.naturalearthdata.com/) 1:50m land, via the `world-atlas` npm package |
+| Modern surface imagery and shaded relief | [NASA Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), monthly 2004 composites; includes shaded topography and bathymetry |\n| Global elevation and bathymetry | [NOAA ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model), 60-arc-second global surface grid, converted to a 24-bit RGB height texture for the globe mesh |\n| Deep-time reconstructed coastlines | [GPlates Web Service](https://gwsdoc.gplates.org/reconstruction/reconstruct-coastlines/), ZAHIROVIC2022 model (Zahirovic et al., 2022), sampled at ten-million-year intervals |\n| Deep-time coastline source | [Natural Earth](https://www.naturalearthdata.com/) 1:50m land, via the `world-atlas` npm package |
 | Plate motions (0–250 Ma) | Matthews et al. (2016), *Global and Planetary Change*, rotation model (GK07 absolute frame) |
 | Plate polygons | Müller et al. (2016), *Annual Review of Earth and Planetary Sciences*, static polygons |
 | Sea level, 0–66 Ma | Miller et al. (2024), *Earth Systems and Society* |
