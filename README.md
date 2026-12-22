@@ -6,7 +6,7 @@ The whole thing is one self-contained file: open `index.html` in a browser, or s
 
 ## Controls
 
-- Drag the globe to rotate it; use the mouse wheel or a two-finger pinch to zoom.
+- Drag the 3D globe to rotate it; use the mouse wheel or a two-finger pinch to zoom. The globe uses a spherical 3D renderer, a moving cloud layer, atmospheric rim, directional sunlight and a star field. Its land and ice map updates from the project's plate-rotation and sea-level model as you move through time.
 - Select a chapter to jump to that point in the film.
 - Set playback speed to ¼×, 1× or 4×.
 - Press Space to play or pause, Left/Right to scrub, Home to restart, + or - to change speed, and F to toggle full screen.
