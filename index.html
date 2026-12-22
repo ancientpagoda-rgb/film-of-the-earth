@@ -108,6 +108,7 @@ function loadBlueMarble(i){
 /* NOAA ETOPO 2022 height texture. RGB encodes a 24-bit elevation value:
    -11000 m maps to 0 and +9000 m maps to 16777215. */
 let etopoPixels=null,etopoWidth=0,etopoHeight=0,etopoLoadStarted=false;
+let initialTextureReady=false;
 function loadEtopoHeight(){
  if(etopoLoadStarted)return;etopoLoadStarted=true;
  const image=new Image();
