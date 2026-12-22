@@ -1,8 +1,16 @@
 # The Film of the Earth
 
-An interactive time-lapse globe inspired by the time-lapse passage in Annie Dillard's *Pilgrim at Tinker Creek* ("Intricacy"). It runs from a molten planet through the breakup of Pangaea, the last ice age, the first cities and one sped-up year of seasons. Drag to rotate, pinch or scroll to zoom.
+An interactive time-lapse globe inspired by the time-lapse passage in Annie Dillard's *Pilgrim at Tinker Creek* ("Intricacy"). It runs from a molten planet through the breakup of Pangaea, the last ice age, the first cities and one sped-up year of seasons. Drag to rotate, pinch or scroll to zoom. Use the chapter strip to jump to major events. Playback speed options are ¼×, 1× and 4×. Press Space to play or pause, the arrow keys to move along the timeline, Home to restart, + or - to change speed, and F for full screen.
 
 The whole thing is one self-contained file: open `index.html` in a browser, or serve it with GitHub Pages (Settings → Pages → deploy from `main`).
+
+## Controls
+
+- Drag the globe to rotate it; use the mouse wheel or a two-finger pinch to zoom.
+- Select a chapter to jump to that point in the film.
+- Set playback speed to ¼×, 1× or 4×.
+- Press Space to play or pause, Left/Right to scrub, Home to restart, + or - to change speed, and F to toggle full screen.
+- Switch between light and dark themes with the Theme button.
 
 ## Data
 
