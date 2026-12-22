@@ -6,7 +6,7 @@ The whole thing is one self-contained file: open `index.html` in a browser, or s
 
 ## Controls
 
-- Drag the 3D globe to rotate it; use the mouse wheel or a two-finger pinch to zoom. The globe uses a spherical 3D renderer, a moving cloud layer, atmospheric rim, directional sunlight and a star field. Its land and ice map updates from the project's plate-rotation and sea-level model as you move through time.
+- Drag the 3D globe to rotate it; use the mouse wheel or a two-finger pinch to zoom. The globe uses a spherical 3D renderer, a cloud layer, atmospheric rim, directional sunlight and a star field. For the modern-year sequence it loads NASA Blue Marble: Next Generation monthly composites with shaded topography and bathymetry. These are cloud-free 2004 satellite composites, not live imagery. Deep-time scenes continue to use the project's plate-rotation and sea-level model.
 - Select a chapter to jump to that point in the film.
 - Set playback speed to ¼×, 1× or 4×.
 - Press Space to play or pause, Left/Right to scrub, Home to restart, + or - to change speed, and F to toggle full screen.
@@ -16,7 +16,7 @@ The whole thing is one self-contained file: open `index.html` in a browser, or s
 
 | What | Source |
 |---|---|
-| Coastlines | [Natural Earth](https://www.naturalearthdata.com/) 1:50m land, via the `world-atlas` npm package |
+| Modern surface imagery and shaded relief | [NASA Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), monthly 2004 composites; includes shaded topography and bathymetry |\n| Global elevation reference | [NOAA ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) |\n| Deep-time coastline source | [Natural Earth](https://www.naturalearthdata.com/) 1:50m land, via the `world-atlas` npm package |
 | Plate motions (0–250 Ma) | Matthews et al. (2016), *Global and Planetary Change*, rotation model (GK07 absolute frame) |
 | Plate polygons | Müller et al. (2016), *Annual Review of Earth and Planetary Sciences*, static polygons |
 | Sea level, 0–66 Ma | Miller et al. (2024), *Earth Systems and Society* |
@@ -26,7 +26,7 @@ The rotation files and polygons come from [EarthByte/pygplates-course-solutions]
 
 ## Not from data (simplified models)
 
-- Continents are rigid present-day shapes, so drowned margins and ancient inland seas are not drawn.
+- Continents are rigid present-day shapes, so drowned margins and ancient inland seas are not drawn. The NASA Blue Marble texture is used only for the 2024 seasonal sequence; it is not projected onto ancient geography.\n- NASA's Blue Marble texture contains shaded relief, but the globe does not yet use a measured elevation grid to displace every terrain vertex. The cloud layer is procedural, not a live satellite cloud observation.
 - Ice-sheet outlines, vegetation colors, deserts and the seasonal cycle are hand-built approximations. Ice volume is derived from the real sea-level curve.
 - City founding and abandonment dates are approximate.
 - Plate rotations are sampled every 5 Myr and interpolated; sea level older than 205 Ma is held constant.
