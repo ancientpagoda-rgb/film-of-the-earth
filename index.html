@@ -97,12 +97,14 @@ let renderer3d=null,earthGroup=null,earthTexture=null,earthGeometry=null,cloudMe
 /* NASA Blue Marble: monthly 2004 composites with shaded topography and bathymetry.
    These are used only for the modern-year sequence, never for deep-time geography. */
 const blueMarbleMonths=['january','february','march','april','may','june','july','august','september','october','november','december'];
-const blueMarbleImages=blueMarbleMonths.map((month,i)=>{
+const blueMarbleImages=Array(12).fill(null);
+function loadBlueMarble(i){
+ if(blueMarbleImages[i])return blueMarbleImages[i];
  const image=new Image();image.crossOrigin='anonymous';
- image.src='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/'+month+'/world.topo.bathy.2004'+String(i+1).padStart(2,'0')+'.3x21600x10800.jpg';
+ image.src='https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/'+blueMarbleMonths[i]+'/world.topo.bathy.2004'+String(i+1).padStart(2,'0')+'.3x5400x2700.jpg';
  image.onload=()=>{image.dataset.ready='1'};image.onerror=()=>{image.dataset.failed='1'};
- return image;
-});
+ blueMarbleImages[i]=image;return image;
+}
 const globeHost=document.getElementById('globe3d');
 function show2DFallback(message){
  if(globeHost)globeHost.style.display='none';
@@ -184,7 +186,7 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
  // cloud-free satellite composite, including its measured terrain/bathymetry shading.
  // The month follows the film's seasonal day counter. If NASA is offline, keep the fallback map.
  if(s.yr>=2024&&blueMarbleImages.length){
-  const month=cl(Math.floor((s.d||0)/30.4375),0,11),bm=blueMarbleImages[month];
+  const month=cl(Math.floor((s.d||0)/30.4375),0,11),bm=loadBlueMarble(month);
   if(bm&&bm.dataset.ready==='1')mapCtx.drawImage(bm,0,0,w,h);
  }
  earthTexture.needsUpdate=true;
