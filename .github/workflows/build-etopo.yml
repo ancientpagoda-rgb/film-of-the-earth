@@ -47,5 +47,6 @@ jobs:
             echo 'Height texture is already current.'
           else
             git commit -m 'Add NOAA ETOPO 2022 elevation texture'
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push
           fi
