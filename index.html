@@ -93,7 +93,7 @@ const CT=[["Jericho",31.9,35.4,-9000,0],["Çatalhöyük",37.7,32.8,-7000,-5500],
 const sm=t=>t*t*(3-2*t),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ss=(x,a,b)=>sm(cl((x-a)/(b-a)));
 build(0);
 
-let renderer3d=null,earthGroup=null,earthTexture=null,cloudMesh=null,cloudTexture=null,scene3d=null,camera3d=null,mapCanvas=null,mapCtx=null,lastMapUpdate=0;
+let renderer3d=null,earthGroup=null,earthTexture=null,earthGeometry=null,cloudMesh=null,cloudTexture=null,scene3d=null,camera3d=null,mapCanvas=null,mapCtx=null,lastMapUpdate=0;
 const globeHost=document.getElementById('globe3d');
 function init3D(){
  if(!window.THREE||!globeHost)return;
@@ -108,7 +108,7 @@ function init3D(){
   mapCanvas=document.createElement('canvas');mapCanvas.width=720;mapCanvas.height=360;mapCtx=mapCanvas.getContext('2d',{willReadFrequently:true});
   earthTexture=new THREE.CanvasTexture(mapCanvas);earthTexture.colorSpace=THREE.SRGBColorSpace;earthTexture.anisotropy=renderer3d.capabilities.getMaxAnisotropy();
   earthGroup=new THREE.Group();scene3d.add(earthGroup);
-  const geo=new THREE.SphereGeometry(1,128,96);
+  const geo=new THREE.SphereGeometry(1,128,96);earthGeometry=geo;
   const earth=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:earthTexture,specular:new THREE.Color(0x233b50),shininess:24}));
   earthGroup.add(earth);
   const cloudCanvas=document.createElement('canvas');cloudCanvas.width=1024;cloudCanvas.height=512;
@@ -165,11 +165,18 @@ function update3DMap(s,low,lv,Gi,Ma,seaEdge,dd,sinw,cosw,dta){
   }
  }
  mapCtx.putImageData(im,0,0);earthTexture.needsUpdate=true;
+ if(earthGeometry){
+  const pos=earthGeometry.attributes.position,normal=earthGeometry.attributes.normal;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),lat=Math.asin(cl(y,-1,1))/RAD,lon=Math.atan2(z,x)/RAD,land=ss(samp(lon,lat)+low,-.35,.35)*lv;
+   const ridge=Math.pow(Math.abs(Math.sin(lon*.72+Math.sin(lat*.21)*2.1)*Math.cos(lat*.83-lon*.17)),9);
+   const height=1+land*(.002+ridge*.012);pos.setXYZ(i,x*height,y*height,z*height)}
+  pos.needsUpdate=true;earthGeometry.computeVertexNormals();
+ }
 }
 function render3D(dt){
  if(!renderer3d||!earthGroup)return;
  earthGroup.rotation.y=-vLon*RAD;earthGroup.rotation.x=vLat*RAD;
- if(cloudMesh)cloudMesh.rotation.y=.018*Math.sin(performance.now()*.0001);
+ if(cloudMesh)cloudMesh.rotation.y+=dt*.012;
  camera3d.position.z=3.35/Z;renderer3d.render(scene3d,camera3d);
 }
 
