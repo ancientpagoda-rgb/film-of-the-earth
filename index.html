@@ -156,7 +156,7 @@ function draw(){const s=state(),Gi=s.Gi,lon0=vLon,c0=Math.cos(vLat*RAD),s0=Math.
 function loop(n){const dt=(n-last)/1000;last=n;if(spin)vLon+=dt*7;if(play){T+=dt*speed/110;if(T>=1){T=1;play=false;pp.textContent='Replay'}}sc.value=T*1000;draw();requestAnimationFrame(loop)}
 sc.oninput=()=>{T=sc.value/1000};
 pp.onclick=()=>{if(T>=1)T=0;play=!play;pp.textContent=play?'Pause':'Play'};
-sl.onclick=()=>{speed=speed==1?.25:1;sl.classList.toggle('on',speed<1)};
+sl.onclick=()=>setRate(0);
 $('rs').onclick=()=>{T=0;play=true;pp.textContent='Pause'};
 const pts=new Map();let pd=0;const sp=$('sp');
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);spin=false;sp.classList.remove('on');pd=0});
